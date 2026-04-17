@@ -211,6 +211,34 @@ const deleteNote = async (req, res) => {
   }
 };
 
+const deleteNotesBulk = async (req, res) => {
+  try {
+    const { ids } = req.body;
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return sendErrorResponse(res, 400, "IDs array is required");
+    }
+
+    const hasInvalidId = ids.some((id) => !validateObjectId(id));
+
+    if (hasInvalidId) {
+      return sendErrorResponse(res, 400, "One or more note IDs are invalid");
+    }
+
+    const result = await Note.deleteMany({
+      _id: { $in: ids },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `${result.deletedCount} notes deleted successfully`,
+      data: null,
+    });
+  } catch (error) {
+    return sendErrorResponse(res, 500, "Internal server error");
+  }
+};
+
 module.exports = {
   createNote,
   createNotesBulk,
@@ -219,4 +247,5 @@ module.exports = {
   replaceNote,
   updateNote,
   deleteNote,
+  deleteNotesBulk,
 };
