@@ -107,9 +107,54 @@ const getNoteById = async (req, res) => {
   }
 };
 
+const replaceNote = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, content, category, isPinned } = req.body;
+
+    if (!validateObjectId(id)) {
+      return sendErrorResponse(res, 400, "Invalid note ID");
+    }
+
+    if (typeof title !== "string" || title.trim() === "") {
+      return sendErrorResponse(res, 400, "Title is required");
+    }
+
+    if (typeof content !== "string" || content.trim() === "") {
+      return sendErrorResponse(res, 400, "Content is required");
+    }
+
+    const replacementPayload = {
+      title,
+      content,
+      category: category ?? "personal",
+      isPinned: isPinned ?? false,
+    };
+
+    const updatedNote = await Note.findByIdAndUpdate(id, replacementPayload, {
+      new: true,
+      overwrite: true,
+      runValidators: true,
+    });
+
+    if (!updatedNote) {
+      return sendErrorResponse(res, 404, "Note not found");
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Note replaced successfully",
+      data: updatedNote,
+    });
+  } catch (error) {
+    return handleValidationError(res, error);
+  }
+};
+
 module.exports = {
   createNote,
   createNotesBulk,
   getAllNotes,
   getNoteById,
+  replaceNote,
 };
