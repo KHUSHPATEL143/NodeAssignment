@@ -19,6 +19,7 @@ const handleValidationError = (res, error) => {
 };
 
 const validateObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+const allowedUpdateFields = ["title", "content", "category", "isPinned"];
 
 const createNote = async (req, res) => {
   try {
@@ -151,10 +152,46 @@ const replaceNote = async (req, res) => {
   }
 };
 
+const updateNote = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!validateObjectId(id)) {
+      return sendErrorResponse(res, 400, "Invalid note ID");
+    }
+
+    const updates = Object.fromEntries(
+      Object.entries(req.body).filter(([key]) => allowedUpdateFields.includes(key))
+    );
+
+    if (Object.keys(updates).length === 0) {
+      return sendErrorResponse(res, 400, "No fields provided to update");
+    }
+
+    const updatedNote = await Note.findByIdAndUpdate(id, updates, {
+      new: true,
+      runValidators: true,
+    });
+
+    if (!updatedNote) {
+      return sendErrorResponse(res, 404, "Note not found");
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Note updated successfully",
+      data: updatedNote,
+    });
+  } catch (error) {
+    return handleValidationError(res, error);
+  }
+};
+
 module.exports = {
   createNote,
   createNotesBulk,
   getAllNotes,
   getNoteById,
   replaceNote,
+  updateNote,
 };
