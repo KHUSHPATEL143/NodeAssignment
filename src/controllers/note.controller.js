@@ -187,6 +187,30 @@ const updateNote = async (req, res) => {
   }
 };
 
+const deleteNote = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!validateObjectId(id)) {
+      return sendErrorResponse(res, 400, "Invalid note ID");
+    }
+
+    const deletedNote = await Note.findByIdAndDelete(id);
+
+    if (!deletedNote) {
+      return sendErrorResponse(res, 404, "Note not found");
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Note deleted successfully",
+      data: null,
+    });
+  } catch (error) {
+    return sendErrorResponse(res, 500, "Internal server error");
+  }
+};
+
 module.exports = {
   createNote,
   createNotesBulk,
@@ -194,4 +218,5 @@ module.exports = {
   getNoteById,
   replaceNote,
   updateNote,
+  deleteNote,
 };
