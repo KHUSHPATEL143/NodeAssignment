@@ -1,0 +1,51 @@
+const Note = require("../models/note.model");
+
+const sendErrorResponse = (res, statusCode, message) => {
+  res.status(statusCode).json({
+    success: false,
+    message,
+    data: null,
+  });
+};
+
+const handleValidationError = (res, error) => {
+  if (error.name === "ValidationError") {
+    const firstMessage = Object.values(error.errors)[0]?.message || "Validation failed";
+    return sendErrorResponse(res, 400, firstMessage);
+  }
+
+  return sendErrorResponse(res, 500, "Internal server error");
+};
+
+const createNote = async (req, res) => {
+  try {
+    const { title, content, category, isPinned } = req.body;
+
+    if (typeof title !== "string" || title.trim() === "") {
+      return sendErrorResponse(res, 400, "Title is required");
+    }
+
+    if (typeof content !== "string" || content.trim() === "") {
+      return sendErrorResponse(res, 400, "Content is required");
+    }
+
+    const note = await Note.create({
+      title,
+      content,
+      category,
+      isPinned,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Note created successfully",
+      data: note,
+    });
+  } catch (error) {
+    return handleValidationError(res, error);
+  }
+};
+
+module.exports = {
+  createNote,
+};
