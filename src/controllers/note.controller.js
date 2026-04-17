@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Note = require("../models/note.model");
 
 const sendErrorResponse = (res, statusCode, message) => {
@@ -16,6 +17,8 @@ const handleValidationError = (res, error) => {
 
   return sendErrorResponse(res, 500, "Internal server error");
 };
+
+const validateObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 const createNote = async (req, res) => {
   try {
@@ -80,8 +83,33 @@ const getAllNotes = async (req, res) => {
   }
 };
 
+const getNoteById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!validateObjectId(id)) {
+      return sendErrorResponse(res, 400, "Invalid note ID");
+    }
+
+    const note = await Note.findById(id);
+
+    if (!note) {
+      return sendErrorResponse(res, 404, "Note not found");
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Note fetched successfully",
+      data: note,
+    });
+  } catch (error) {
+    return sendErrorResponse(res, 500, "Internal server error");
+  }
+};
+
 module.exports = {
   createNote,
   createNotesBulk,
   getAllNotes,
+  getNoteById,
 };
